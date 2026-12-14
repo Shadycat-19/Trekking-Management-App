@@ -1,0 +1,28 @@
+<nav class="sidebar">
+    <div class="sidebar-header">
+        <span class="text-uppercase text-muted small fw-bold ls-1">Admin Panel</span>
+    </div>
+    <ul class="sidebar-nav">
+        <li class="{{ 'active' if request.endpoint == 'admin.dashboard' else '' }}">
+            <a href="{{ url_for('admin.dashboard') }}"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a>
+        </li>
+        <li class="{{ 'active' if request.endpoint == 'admin.treks' else '' }}">
+            <a href="{{ url_for('admin.treks') }}"><i class="bi bi-map"></i><span>Treks</span></a>
+        </li>
+        <li>
+            <a href="{{ url_for('admin.add_trek') }}"><i class="bi bi-plus-circle"></i><span>Add Trek</span></a>
+        </li>
+        <li class="{{ 'active' if request.endpoint == 'admin.staff' else '' }}">
+            <a href="{{ url_for('admin.staff') }}"><i class="bi bi-person-badge"></i><span>Staff</span></a>
+        </li>
+        <li class="{{ 'active' if request.endpoint == 'admin.trekkers' else '' }}">
+            <a href="{{ url_for('admin.trekkers') }}"><i class="bi bi-people"></i><span>Trekkers</span></a>
+        </li>
+        <li class="{{ 'active' if request.endpoint == 'admin.bookings' else '' }}">
+            <a href="{{ url_for('admin.bookings') }}"><i class="bi bi-journal-check"></i><span>Bookings</span></a>
+        </li>
+        <li>
+            <a href="{{ url_for('auth.logout') }}" class="text-danger-soft"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
+        </li>
+    </ul>
+</nav>

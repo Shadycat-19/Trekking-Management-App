@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block title %}Edit Profile – TrekManager{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <nav class="sidebar">
+        <div class="sidebar-header"><span class="text-uppercase text-muted small fw-bold ls-1">Trekker</span></div>
+        <ul class="sidebar-nav">
+            <li><a href="{{ url_for('user.dashboard') }}"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a></li>
+            <li><a href="{{ url_for('user.browse_treks') }}"><i class="bi bi-search"></i><span>Browse Treks</span></a></li>
+            <li><a href="{{ url_for('user.booking_history') }}"><i class="bi bi-bookmark-check"></i><span>My Bookings</span></a></li>
+            <li class="active"><a href="{{ url_for('user.edit_profile') }}"><i class="bi bi-pencil-square"></i><span>Edit Profile</span></a></li>
+            <li><a href="{{ url_for('user.change_password') }}"><i class="bi bi-key"></i><span>Change Password</span></a></li>
+            <li><a href="{{ url_for('auth.logout') }}" class="text-danger-soft"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a></li>
+        </ul>
+    </nav>
+
+    <div class="dashboard-main">
+        <div class="page-header mb-4">
+            <h2 class="fw-bold text-white mb-0"><i class="bi bi-pencil-square me-2 text-primary"></i>Edit Profile</h2>
+        </div>
+
+        <div class="glass-card p-4" style="max-width:580px">
+            <div class="text-center mb-4">
+                <div class="avatar-circle-lg mx-auto mb-2">{{ current_user.name[0].upper() }}</div>
+                <div class="text-white fw-semibold">{{ current_user.username }}</div>
+                <div class="text-muted small">{{ current_user.email }}</div>
+            </div>
+
+            <form method="POST" action="{{ url_for('user.edit_profile') }}">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label text-white-50 small">Full Name *</label>
+                        <input type="text" name="name" class="form-control bg-dark border-secondary text-white"
+                               value="{{ current_user.name }}" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label text-white-50 small">Email *</label>
+                        <input type="email" name="email" class="form-control bg-dark border-secondary text-white"
+                               value="{{ current_user.email }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-white-50 small">Phone</label>
+                        <input type="tel" name="phone" class="form-control bg-dark border-secondary text-white"
+                               value="{{ current_user.phone or '' }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label text-white-50 small">Age</label>
+                        <input type="number" name="age" class="form-control bg-dark border-secondary text-white"
+                               value="{{ current_user.age or '' }}" min="10" max="99">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label text-white-50 small">Gender</label>
+                        <select name="gender" class="form-select bg-dark border-secondary text-white">
+                            <option value="">—</option>
+                            {% for g in ['Male','Female','Other'] %}
+                            <option {{ 'selected' if current_user.gender == g }}>{{ g }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-white-50 small">Emergency Contact Name</label>
+                        <input type="text" name="emergency_contact_name" class="form-control bg-dark border-secondary text-white"
+                               value="{{ current_user.emergency_contact_name or '' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-white-50 small">Emergency Contact Phone</label>
+                        <input type="tel" name="emergency_contact_phone" class="form-control bg-dark border-secondary text-white"
+                               value="{{ current_user.emergency_contact_phone or '' }}">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label text-white-50 small">Medical Conditions</label>
+                        <textarea name="medical_conditions" class="form-control bg-dark border-secondary text-white" rows="2" placeholder="e.g. Asthma, Diabetes, none">{{ current_user.medical_conditions or '' }}</textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label text-white-50 small">Allergies</label>
+                        <textarea name="allergies" class="form-control bg-dark border-secondary text-white" rows="2" placeholder="e.g. Peanuts, Penicillin, none">{{ current_user.allergies or '' }}</textarea>
+                    </div>
+                    <div class="col-12 mt-3">
+                        <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold">
+                            <i class="bi bi-save me-2"></i>Save Profile
+                        </button>
+                        <a href="{{ url_for('user.change_password') }}" class="btn btn-outline-secondary ms-2">
+                            <i class="bi bi-key me-1"></i>Change Password
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

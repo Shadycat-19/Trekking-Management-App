@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+{% block title %}Staff Dashboard – TrekManager{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <span class="text-uppercase text-muted small fw-bold ls-1">Staff Panel</span>
+        </div>
+        <ul class="sidebar-nav">
+            <li class="active"><a href="{{ url_for('staff.dashboard') }}"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a></li>
+            <li><a href="{{ url_for('auth.logout') }}" class="text-danger-soft"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a></li>
+        </ul>
+    </nav>
+
+    <div class="dashboard-main">
+        <div class="page-header mb-4">
+            <div>
+                <h2 class="fw-bold text-white mb-0"><i class="bi bi-person-badge me-2 text-primary"></i>Staff Dashboard</h2>
+                <p class="text-muted mb-0">Welcome, {{ current_user.name }}</p>
+            </div>
+        </div>
+
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="stat-card stat-indigo">
+                    <div class="stat-icon"><i class="bi bi-map-fill"></i></div>
+                    <div class="stat-value">{{ accepted_treks|length }}</div>
+                    <div class="stat-label">Accepted Treks</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card stat-green">
+                    <div class="stat-icon"><i class="bi bi-bookmark-check-fill"></i></div>
+                    <div class="stat-value">{{ total_bookings }}</div>
+                    <div class="stat-label">Active Bookings</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card stat-blue">
+                    <div class="stat-icon"><i class="bi bi-calendar-event-fill"></i></div>
+                    <div class="stat-value">{{ upcoming|length }}</div>
+                    <div class="stat-label">Upcoming Treks</div>
+                </div>
+            </div>
+        </div>
+
+        {% if pending_treks %}
+        <div class="glass-card p-4 mb-4 border border-warning-soft">
+            <h6 class="text-warning fw-semibold mb-3 text-uppercase ls-1">
+                <i class="bi bi-bell-fill me-2"></i>Pending Trek Assignments
+            </h6>
+            <div class="table-responsive">
+                <table class="table table-dark table-hover mb-0">
+                    <thead class="table-header">
+                        <tr>
+                            <th>Trek</th><th>Location</th><th>Difficulty</th><th>Dates</th><th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for trek in pending_treks %}
+                        <tr>
+                            <td class="fw-semibold text-white">{{ trek.name }}</td>
+                            <td class="text-muted small">{{ trek.location }}</td>
+                            <td>
+                                <span class="badge bg-{% if trek.difficulty=='Easy' %}success{% elif trek.difficulty=='Moderate' %}warning text-dark{% else %}danger{% endif %}">{{ trek.difficulty }}</span>
+                            </td>
+                            <td class="text-muted small">
+                                {% if trek.start_date %}{{ trek.start_date.strftime('%d %b') }}{% else %}—{% endif %}
+                                {% if trek.end_date %} → {{ trek.end_date.strftime('%d %b %Y') }}{% endif %}
+                            </td>
+                            <td>
+                                <div class="d-flex gap-2">
+                                    <form method="POST" action="{{ url_for('staff.accept_assignment', trek_id=trek.id) }}">
+                                        <button type="submit" class="btn btn-xs btn-success"><i class="bi bi-check-circle me-1"></i>Accept</button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('staff.decline_assignment', trek_id=trek.id) }}" onsubmit="return confirm('Are you sure you want to decline this assignment?')">
+                                        <button type="submit" class="btn btn-xs btn-outline-danger"><i class="bi bi-x-circle me-1"></i>Decline</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="glass-card p-4">
+            <h6 class="text-white-50 fw-semibold mb-3 text-uppercase ls-1">
+                <i class="bi bi-map me-2"></i>My Accepted Treks
+            </h6>
+            {% if accepted_treks %}
+            <div class="table-responsive">
+                <table class="table table-dark table-hover mb-0">
+                    <thead class="table-header">
+                        <tr>
+                            <th>Trek</th><th>Location</th><th>Difficulty</th>
+                            <th>Slots</th><th>Status</th><th>Dates</th><th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for trek in accepted_treks %}
+                        <tr>
+                            <td class="fw-semibold text-white">{{ trek.name }}</td>
+                            <td class="text-muted small">{{ trek.location }}</td>
+                            <td>
+                                <span class="badge bg-{% if trek.difficulty=='Easy' %}success{% elif trek.difficulty=='Moderate' %}warning text-dark{% else %}danger{% endif %}">{{ trek.difficulty }}</span>
+                            </td>
+                            <td class="text-white">
+                                <span class="{{ 'text-danger' if trek.available_slots == 0 else '' }}">{{ trek.available_slots }}</span>/{{ trek.total_slots }}
+                            </td>
+                            <td><span class="badge status-badge-{{ trek.status|lower }}">{{ trek.status }}</span></td>
+                            <td class="text-muted small">
+                                {% if trek.start_date %}{{ trek.start_date.strftime('%d %b') }}{% else %}—{% endif %}
+                                {% if trek.end_date %} → {{ trek.end_date.strftime('%d %b %Y') }}{% endif %}
+                            </td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    <a href="{{ url_for('staff.update_trek', trek_id=trek.id) }}" class="btn btn-xs btn-outline-info" title="Update">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a href="{{ url_for('staff.view_trekkers', trek_id=trek.id) }}" class="btn btn-xs btn-outline-primary" title="View Trekkers">
+                                        <i class="bi bi-people"></i>
+                                    </a>
+                                    {% if trek.status in ('Open', 'Approved') %}
+                                    <form method="POST" action="{{ url_for('staff.opt_out_trek', trek_id=trek.id) }}"
+                                          onsubmit="return confirm('Opt out of {{ trek.name }}? The trek will remain active but will need a new guide.')">
+                                        <button type="submit" class="btn btn-xs btn-outline-warning" title="Opt Out">
+                                            <i class="bi bi-box-arrow-left me-1"></i>Opt Out
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-map display-4 d-block mb-2"></i>
+                <p>No accepted treks assigned to you yet.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

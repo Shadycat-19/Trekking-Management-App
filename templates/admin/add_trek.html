@@ -1,0 +1,217 @@
+{% extends 'base.html' %}
+{% block title %}Add Trek – Admin{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    {% include 'admin/_sidebar.html' %}
+    <div class="dashboard-main">
+        <div class="page-header mb-4">
+            <h2 class="fw-bold text-white mb-0"><i class="bi bi-plus-circle me-2 text-primary"></i>Add New Trek</h2>
+            <a href="{{ url_for('admin.treks') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
+        </div>
+
+        <div class="glass-card p-4" style="max-width:760px">
+            <form method="POST" action="{{ url_for('admin.add_trek') }}" enctype="multipart/form-data">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label text-white-50 small">Trek Name *</label>
+                        <input type="text" name="name" class="form-control bg-dark border-secondary text-white" required placeholder="e.g. Roopkund Trek">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-white-50 small">Difficulty *</label>
+                        <select name="difficulty" class="form-select bg-dark border-secondary text-white" required>
+                            <option value="">Select</option>
+                            <option>Easy</option>
+                            <option>Moderate</option>
+                            <option>Hard</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label text-white-50 small">Location *</label>
+                        <input type="text" name="location" class="form-control bg-dark border-secondary text-white" required placeholder="e.g. Uttarakhand, India">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label text-white-50 small">Description</label>
+                        <textarea name="description" class="form-control bg-dark border-secondary text-white" rows="3" placeholder="Trek details, highlights, route..."></textarea>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-white-50 small">Duration (days) *</label>
+                        <input type="number" name="duration_days" class="form-control bg-dark border-secondary text-white" min="1" required placeholder="5">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-white-50 small">Total Slots *</label>
+                        <input type="number" name="total_slots" class="form-control bg-dark border-secondary text-white" min="1" required placeholder="30">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-white-50 small">Price (₹) *</label>
+                        <input type="number" name="price" class="form-control bg-dark border-secondary text-white" min="0" step="0.01" required placeholder="5000">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-white-50 small">Start Date</label>
+                        <input type="date" name="start_date" min="{{ tomorrow_str }}" class="form-control bg-dark border-secondary text-white">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-white-50 small">End Date (Auto-calculated)</label>
+                        <input type="date" name="end_date" class="form-control bg-dark border-secondary text-white" readonly>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-white-50 small">Assign Staff</label>
+                        <select name="staff_id" class="form-select bg-dark border-secondary text-white">
+                            <option value="">— Unassigned —</option>
+                            {% for s in all_staff %}
+                            <option value="{{ s.id }}" data-gender="{{ s.gender }}">{{ s.name }} ({{ s.gender }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-white-50 small">Guide Gender Requirement</label>
+                        <select name="guide_gender_req" class="form-select bg-dark border-secondary text-white">
+                            <option value="Any">Any</option>
+                            <option value="Female">Female Only</option>
+                            <option value="Male">Male Only</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-white-50 small">Status</label>
+                        <select name="status" class="form-select bg-dark border-secondary text-white">
+                            {% for st in ['Pending','Approved','Open','Closed','Completed'] %}
+                            <option value="{{ st }}">{{ st }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-white-50 small">Expected Weather Type</label>
+                        <select name="weather_type" class="form-select bg-dark border-secondary text-white">
+                            <option value="Warm">Warm Climate</option>
+                            <option value="Cold">Cold Climate</option>
+                            <option value="Rainy">Rainy Climate</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-white-50 small">Meeting Point</label>
+                        <input type="text" name="meeting_point" class="form-control bg-dark border-secondary text-white" placeholder="e.g. Kathgodam Station at 8 AM">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label text-white-50 small">Detailed Itinerary</label>
+                        <textarea name="itinerary" class="form-control bg-dark border-secondary text-white" rows="4" placeholder="Day 1: Reach camp. Day 2: Summit..."></textarea>
+                    </div>
+                    <div class="col-12 mb-2" id="kidFriendlyContainer" style="display: none;">
+                        <div class="form-check form-switch bg-dark border-secondary p-3 rounded d-inline-flex align-items-center" style="border: 1px solid rgba(255,255,255,0.1);">
+                            <input class="form-check-input" type="checkbox" name="is_kid_friendly" id="isKidFriendly" style="margin-left: 0;">
+                            <label class="form-check-label text-white fw-semibold mb-0 ms-3" for="isKidFriendly">
+                                <i class="bi bi-person-hearts text-primary me-1"></i> Kid Friendly Trek
+                            </label>
+                            <span class="text-muted small ms-4 d-none d-sm-inline">Recommended and safe for kids</span>
+                        </div>
+                    </div>
+
+                    <!-- Accessibility Options -->
+                    <div class="col-12">
+                        <label class="form-label text-white-50 small mb-2">
+                            <i class="bi bi-universal-access text-primary me-1"></i> Accessibility Options
+                        </label>
+                        <div class="p-3 bg-dark rounded" style="border: 1px solid rgba(255,255,255,0.1);">
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" name="wheelchair_accessible" id="wheelchairAccessible">
+                                <label class="form-check-label text-white small" for="wheelchairAccessible">
+                                    <i class="bi bi-wheelchair text-info me-1"></i> Wheelchair Accessible
+                                    <span class="text-muted ms-2" style="font-size:0.78rem">Paved/wide paths, accessible facilities</span>
+                                </label>
+                            </div>
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" name="visually_impaired_friendly" id="visuallyImpairedFriendly">
+                                <label class="form-check-label text-white small" for="visuallyImpairedFriendly">
+                                    <i class="bi bi-eye-slash text-warning me-1"></i> Visually Impaired Friendly
+                                    <span class="text-muted ms-2" style="font-size:0.78rem">Safe for those with partial sight loss needing assistance</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label text-white-50 small">Trek Image</label>
+                        <input type="file" name="image" class="form-control bg-dark border-secondary text-white" accept="image/*">
+                    </div>
+                    <div class="col-12 mt-2">
+                        <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold">
+                            <i class="bi bi-plus-circle me-2"></i>Add Trek
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const durationInput = document.querySelector('input[name="duration_days"]');
+    const startDateInput = document.querySelector('input[name="start_date"]');
+    const endDateInput = document.querySelector('input[name="end_date"]');
+
+    function calculateEndDate() {
+        const duration = parseInt(durationInput.value);
+        const startDateStr = startDateInput.value;
+
+        if (duration > 0 && startDateStr) {
+            const [year, month, day] = startDateStr.split('-').map(Number);
+            const startDate = new Date(year, month - 1, day);
+            startDate.setDate(startDate.getDate() + duration);
+            
+            const yyyy = startDate.getFullYear();
+            const mm = String(startDate.getMonth() + 1).padStart(2, '0');
+            const dd = String(startDate.getDate()).padStart(2, '0');
+            
+            endDateInput.value = `${yyyy}-${mm}-${dd}`;
+        }
+    }
+
+    durationInput.addEventListener('input', calculateEndDate);
+    startDateInput.addEventListener('change', calculateEndDate);
+
+    const staffSelect = document.querySelector('select[name="staff_id"]');
+    const genderReqSelect = document.querySelector('select[name="guide_gender_req"]');
+    const staffOptions = Array.from(staffSelect.options);
+
+    function filterStaff() {
+        const selectedReq = genderReqSelect.value;
+        const currentSelected = staffSelect.value;
+        
+        staffSelect.innerHTML = '';
+        staffOptions.forEach(opt => {
+            const optGender = opt.getAttribute('data-gender');
+            if (opt.value === '' || selectedReq === 'Any' || optGender === selectedReq) {
+                staffSelect.appendChild(opt);
+            }
+        });
+        
+        if (Array.from(staffSelect.options).some(opt => opt.value === currentSelected)) {
+            staffSelect.value = currentSelected;
+        } else {
+            staffSelect.value = '';
+        }
+    }
+
+    genderReqSelect.addEventListener('change', filterStaff);
+    filterStaff();
+
+    const difficultySelect = document.querySelector('select[name="difficulty"]');
+    const kidFriendlyContainer = document.getElementById('kidFriendlyContainer');
+    const kidFriendlyCheckbox = document.getElementById('isKidFriendly');
+
+    function toggleKidFriendly() {
+        if (difficultySelect.value === 'Easy') {
+            kidFriendlyContainer.style.display = 'block';
+        } else {
+            kidFriendlyContainer.style.display = 'none';
+            kidFriendlyCheckbox.checked = false;
+        }
+    }
+
+    difficultySelect.addEventListener('change', toggleKidFriendly);
+    toggleKidFriendly();
+});
+</script>
+{% endblock %}

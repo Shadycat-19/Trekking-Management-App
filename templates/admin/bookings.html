@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% block title %}All Bookings – Admin{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    {% include 'admin/_sidebar.html' %}
+    <div class="dashboard-main">
+        <div class="page-header mb-4">
+            <h2 class="fw-bold text-white mb-0"><i class="bi bi-journal-check me-2 text-primary"></i>All Bookings</h2>
+            <a href="{{ url_for('admin.export_bookings') }}" class="btn btn-sm btn-outline-success">
+                <i class="bi bi-download me-1"></i> Export CSV
+            </a>
+        </div>
+
+        <div class="glass-card p-3 mb-4">
+            <form method="GET" class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <select name="trek_id" class="form-select bg-dark border-secondary text-white">
+                        <option value="">All Treks</option>
+                        {% for t in all_treks %}
+                        <option value="{{ t.id }}" {{ 'selected' if trek_filter == t.id|string }}>{{ t.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select name="status" class="form-select bg-dark border-secondary text-white">
+                        <option value="">All Statuses</option>
+                        {% for s in ['Booked','Cancelled','Completed'] %}
+                        <option {{ 'selected' if status_filter == s }}>{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-funnel"></i> Filter</button>
+                </div>
+                <div class="col-md-2">
+                    <a href="{{ url_for('admin.bookings') }}" class="btn btn-outline-secondary w-100">Clear</a>
+                </div>
+            </form>
+        </div>
+
+        <div class="glass-card p-0 overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-dark table-hover mb-0">
+                    <thead class="table-header">
+                        <tr><th>#</th><th>Trekker</th><th>Trek</th><th>Booked On</th><th>Status</th><th>Payment</th></tr>
+                    </thead>
+                    <tbody>
+                    {% for b in bookings.items %}
+                        <tr>
+                            <td class="text-muted small">{{ b.id }}</td>
+                             <td class="text-white fw-semibold">{{ b.trekker.name if b.trekker else '—' }}
+                                 <div class="text-muted" style="font-size:0.73rem">{{ b.trekker.username if b.trekker else '' }}</div>
+                                 {% if b.female_guide_requested %}
+                                 <span class="badge bg-primary text-white mt-1 d-inline-block" style="font-size:0.68rem;">
+                                     <i class="bi bi-gender-female me-1"></i>Guide Pref
+                                 </span>
+                                 {% endif %}
+                                 {% if b.requested_staff %}
+                                 <span class="badge bg-info text-dark mt-1 d-inline-block" style="font-size:0.68rem;">
+                                     <i class="bi bi-person me-1"></i>Req: {{ b.requested_staff.name }}
+                                 </span>
+                                 {% endif %}
+                                 {% if b.sign_language_guide_requested %}
+                                 <span class="badge bg-warning text-dark mt-1 d-inline-block" style="font-size:0.68rem;">
+                                     <i class="bi bi-hand-index-thumb me-1"></i>Sign Language Guide
+                                 </span>
+                                 {% endif %}
+
+                                 {% if b.num_people > 1 %}
+                                 <div class="mt-2 border-top border-secondary pt-1 small text-white-50" style="font-size:0.73rem; max-width:320px;">
+                                     <div class="fw-bold text-primary-soft mb-1"><i class="bi bi-people-fill me-1"></i>Group Roster ({{ b.num_people }} total):</div>
+                                     <ul class="list-unstyled mb-0 ps-0">
+                                         <li class="mb-1 text-muted"><strong>1. Lead:</strong> {{ b.trekker.name if b.trekker else '—' }} ({{ b.trekker.gender if b.trekker else '—' }}, age {{ b.trekker.age if b.trekker else '—' }})</li>
+                                         {% for m in b.group_members %}
+                                         <li class="mb-1 border-bottom border-secondary pb-1" style="border-style: dashed !important;">
+                                             <strong>{{ loop.index + 1 }}. {{ m.name }}</strong> ({{ m.gender }}, age {{ m.age or '—' }})
+                                             {% if m.medical_conditions %}
+                                             <div class="text-warning-soft" style="font-size:0.68rem;"><i class="bi bi-heart-pulse me-1"></i>Med: {{ m.medical_conditions }}</div>
+                                             {% endif %}
+                                             {% if m.disabilities %}
+                                             <div class="text-info" style="font-size:0.68rem;"><i class="bi bi-universal-access me-1"></i>Disability: {{ m.disabilities }}</div>
+                                             {% endif %}
+                                             {% if m.emergency_contact_name or m.emergency_contact_phone %}
+                                             <div class="text-muted" style="font-size:0.68rem;">
+                                                 <i class="bi bi-telephone me-1"></i>Emergency: {{ m.emergency_contact_name or '—' }} ({{ m.emergency_contact_phone or '—' }})
+                                             </div>
+                                             {% endif %}
+                                         </li>
+                                         {% endfor %}
+                                     </ul>
+                                 </div>
+                                 {% endif %}
+                             </td>
+                             <td class="text-white">{{ b.trek.name if b.trek else '—' }}
+                                 <div class="text-muted" style="font-size:0.73rem">{{ b.trek.location if b.trek else '' }}</div>
+                             </td>
+                            <td class="text-muted small">{{ b.booking_date.strftime('%d %b %Y, %H:%M') }}</td>
+                            <td>
+                                <span class="badge bg-{% if b.status=='Booked' %}success{% elif b.status=='Cancelled' %}danger{% else %}secondary{% endif %}">
+                                    {{ b.status }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge bg-{% if b.payment_status=='Paid' %}success{% elif b.payment_status=='Refunded' %}info{% else %}warning text-dark{% endif %}">
+                                    {{ b.payment_status }}
+                                </span>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="6" class="text-center text-muted py-4">No bookings found.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if bookings.pages > 1 %}
+            <div class="d-flex justify-content-center py-3">
+                <nav>
+                    <ul class="pagination pagination-sm mb-0">
+                        {% if bookings.has_prev %}<li class="page-item"><a class="page-link bg-dark border-secondary text-white" href="{{ url_for('admin.bookings', page=bookings.prev_num) }}">«</a></li>{% endif %}
+                        {% for p in bookings.iter_pages() %}{% if p %}<li class="page-item {{ 'active' if p == bookings.page else '' }}"><a class="page-link bg-dark border-secondary text-white" href="{{ url_for('admin.bookings', page=p) }}">{{ p }}</a></li>{% endif %}{% endfor %}
+                        {% if bookings.has_next %}<li class="page-item"><a class="page-link bg-dark border-secondary text-white" href="{{ url_for('admin.bookings', page=bookings.next_num) }}">»</a></li>{% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

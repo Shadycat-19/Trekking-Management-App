@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% block title %}My Bookings – TrekManager{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <nav class="sidebar">
+        <div class="sidebar-header"><span class="text-uppercase text-muted small fw-bold ls-1">Trekker</span></div>
+        <ul class="sidebar-nav">
+            <li><a href="{{ url_for('user.dashboard') }}"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a></li>
+            <li><a href="{{ url_for('user.browse_treks') }}"><i class="bi bi-search"></i><span>Browse Treks</span></a></li>
+            <li class="active"><a href="{{ url_for('user.booking_history') }}"><i class="bi bi-bookmark-check"></i><span>My Bookings</span></a></li>
+            <li><a href="{{ url_for('user.view_guides') }}"><i class="bi bi-people"></i><span>Our Guides</span></a></li>
+            <li><a href="{{ url_for('user.edit_profile') }}"><i class="bi bi-pencil-square"></i><span>Edit Profile</span></a></li>
+            <li><a href="{{ url_for('auth.logout') }}" class="text-danger-soft"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a></li>
+        </ul>
+    </nav>
+
+    <div class="dashboard-main">
+        <div class="page-header mb-4">
+            <h2 class="fw-bold text-white mb-0"><i class="bi bi-bookmark-check me-2 text-primary"></i>My Bookings</h2>
+        </div>
+
+        {% if bookings %}
+        <div class="glass-card p-0 overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-dark table-hover mb-0">
+                    <thead class="table-header">
+                        <tr><th>Trek</th><th>Location</th><th>Difficulty</th><th>Price</th><th>Booked On</th><th>Status</th><th>Payment</th><th>Action</th></tr>
+                    </thead>
+                    <tbody>
+                    {% for b in bookings %}
+                        <tr>
+                            <td class="fw-semibold text-white">{{ b.trek.name if b.trek else '—' }}</td>
+                            <td class="text-muted small">{{ b.trek.location if b.trek else '—' }}</td>
+                            <td>
+                                {% if b.trek %}
+                                <span class="badge bg-{% if b.trek.difficulty=='Easy' %}success{% elif b.trek.difficulty=='Moderate' %}warning text-dark{% else %}danger{% endif %}">{{ b.trek.difficulty }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-white">₹{{ b.trek.price|int if b.trek else '—' }}</td>
+                            <td class="text-muted small">{{ b.booking_date.strftime('%d %b %Y') }}</td>
+                            <td>
+                                <span class="badge bg-{% if b.status=='Booked' %}success{% elif b.status=='Cancelled' %}danger{% else %}secondary{% endif %}">{{ b.status }}</span>
+                            </td>
+                            <td>
+                                <span class="badge bg-{% if b.payment_status=='Paid' %}success{% elif b.payment_status=='Refunded' %}info{% else %}warning text-dark{% endif %}">{{ b.payment_status }}</span>
+                            </td>
+                            <td>
+                                {% if b.status == 'Booked' %}
+                                <div class="d-flex gap-1">
+                                    <a href="{{ url_for('user.group_trek_info', trek_id=b.trek_id) }}" class="btn btn-xs btn-outline-info">
+                                        <i class="bi bi-people me-1"></i>Group Page
+                                    </a>
+                                    <form method="POST" action="{{ url_for('user.cancel_booking', booking_id=b.id) }}"
+                                          onsubmit="return confirm('Are you sure you want to cancel this booking?')">
+                                        <button type="submit" class="btn btn-xs btn-outline-danger">
+                                            <i class="bi bi-x-circle me-1"></i>Cancel
+                                        </button>
+                                    </form>
+                                </div>
+                                {% elif b.status == 'Completed' %}
+                                <div class="d-flex gap-1">
+                                    <a href="{{ url_for('user.view_trek', trek_id=b.trek_id) }}" class="btn btn-xs btn-warning text-dark fw-semibold">
+                                        <i class="bi bi-star-fill me-1"></i>Rate Trek & Guide
+                                    </a>
+                                </div>
+                                {% else %}
+                                <span class="text-muted small">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center glass-card py-5">
+            <i class="bi bi-bookmark display-3 text-muted d-block mb-3"></i>
+            <h5 class="text-white">No Bookings Yet</h5>
+            <p class="text-muted">You haven't booked any treks yet.</p>
+            <a href="{{ url_for('user.browse_treks') }}" class="btn btn-primary">Explore Treks</a>
+        </div>
+        {% endif %}
+
+        {% if waitlists %}
+        <div class="page-header mt-5 mb-4">
+            <h3 class="fw-semibold text-white mb-0"><i class="bi bi-hourglass-split me-2 text-warning"></i>My Waitlisted Treks</h3>
+        </div>
+        <div class="glass-card p-0 overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-dark table-hover mb-0">
+                    <thead class="table-header">
+                        <tr><th>Trek</th><th>Location</th><th>Slots Requested</th><th>Waitlist Date</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                    {% for w in waitlists %}
+                        <tr>
+                            <td class="fw-semibold text-white">{{ w.trek.name if w.trek else '—' }}</td>
+                            <td class="text-muted small">{{ w.trek.location if w.trek else '—' }}</td>
+                            <td class="text-white">{{ w.num_people }}</td>
+                            <td class="text-muted small">{{ w.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+                            <td>
+                                <span class="badge bg-warning text-dark"><i class="bi bi-clock me-1"></i>Waiting</span>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

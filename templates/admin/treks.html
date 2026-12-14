@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% block title %}Manage Treks – Admin{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    {% include 'admin/_sidebar.html' %}
+    <div class="dashboard-main">
+        <div class="page-header mb-4">
+            <h2 class="fw-bold text-white mb-0"><i class="bi bi-map me-2 text-primary"></i>Manage Treks</h2>
+            <a href="{{ url_for('admin.add_trek') }}" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-circle me-1"></i> Add New Trek
+            </a>
+        </div>
+
+        <div class="glass-card p-3 mb-4">
+            <form method="GET" class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <input type="text" name="q" value="{{ q }}" class="form-control bg-dark border-secondary text-white" placeholder="Search by name or location...">
+                </div>
+                <div class="col-md-3">
+                    <select name="status" class="form-select bg-dark border-secondary text-white">
+                        <option value="">All Statuses</option>
+                        {% for s in ['Pending','Approved','Open','Closed','Completed'] %}
+                        <option value="{{ s }}" {{ 'selected' if status_filter == s }}>{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search me-1"></i>Search</button>
+                </div>
+                <div class="col-md-2">
+                    <a href="{{ url_for('admin.treks') }}" class="btn btn-outline-secondary w-100">Clear</a>
+                </div>
+            </form>
+        </div>
+
+        <div class="glass-card p-0 overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-dark table-hover mb-0">
+                    <thead class="table-header">
+                        <tr>
+                            <th>Trek</th><th>Location</th><th>Difficulty</th>
+                            <th>Slots</th><th>Price</th><th>Status</th>
+                            <th>Staff</th><th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for trek in treks.items %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold text-white">{{ trek.name }}</div>
+                                <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                                    <span class="text-muted small"><i class="bi bi-clock me-1"></i>{{ trek.duration_days }} days</span>
+                                    {% if trek.guide_gender_req != 'Any' %}
+                                    <span class="badge bg-info text-dark" style="font-size:0.75rem;">
+                                        <i class="bi bi-gender-{{ trek.guide_gender_req|lower }} me-1"></i>{{ trek.guide_gender_req }} Guide Required
+                                    </span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td class="text-muted small">{{ trek.location }}</td>
+                            <td>
+                                <span class="badge bg-{% if trek.difficulty=='Easy' %}success{% elif trek.difficulty=='Moderate' %}warning text-dark{% else %}danger{% endif %}">
+                                    {{ trek.difficulty }}
+                                </span>
+                            </td>
+                            <td class="text-white">{{ trek.available_slots }}/{{ trek.total_slots }}</td>
+                            <td class="text-white">₹{{ trek.price|int }}</td>
+                            <td>
+                                <span class="badge status-badge-{{ trek.status|lower }}">{{ trek.status }}</span>
+                            </td>
+                            <td>
+                                {% set ns = namespace(female_req=false) %}
+                                {% for b in trek.bookings %}
+                                    {% if b.status == 'Booked' and b.female_guide_requested %}
+                                        {% set ns.female_req = true %}
+                                    {% endif %}
+                                {% endfor %}
+
+                                {% if trek.assigned_staff %}
+                                    <div class="fw-semibold text-white">{{ trek.assigned_staff.name }}</div>
+                                    <div class="text-muted small">Gender: {{ trek.assigned_staff.gender }}</div>
+                                    
+                                    {% if trek.guide_gender_req != 'Any' and trek.assigned_staff.gender != trek.guide_gender_req %}
+                                    <span class="badge bg-danger text-white mt-1 d-inline-block" style="font-size:0.7rem;">
+                                        <i class="bi bi-exclamation-triangle-fill me-1"></i>Gender Mismatch
+                                    </span>
+                                    {% elif ns.female_req and trek.assigned_staff.gender != 'Female' %}
+                                    <span class="badge bg-warning text-dark mt-1 d-inline-block" style="font-size:0.7rem;">
+                                        <i class="bi bi-exclamation-circle-fill me-1"></i>Female Req Mismatch
+                                    </span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-muted fst-italic">Unassigned</span>
+                                    {% if ns.female_req %}
+                                    <br>
+                                    <span class="badge bg-warning text-dark mt-1 d-inline-block" style="font-size:0.7rem;">
+                                        <i class="bi bi-person-exclamation me-1"></i>Female Requested
+                                    </span>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    <a href="{{ url_for('admin.edit_trek', trek_id=trek.id) }}" class="btn btn-xs btn-outline-info" title="Edit"><i class="bi bi-pencil"></i></a>
+
+                                    <form method="POST" action="{{ url_for('admin.delete_trek', trek_id=trek.id) }}"
+                                          onsubmit="return confirm('Delete trek {{ trek.name }}?')">
+                                        <button type="submit" class="btn btn-xs btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+
+                    {% else %}
+                        <tr><td colspan="8" class="text-center text-muted py-4">No treks found.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if treks.pages > 1 %}
+            <div class="d-flex justify-content-center py-3">
+                <nav>
+                    <ul class="pagination pagination-sm mb-0">
+                        {% if treks.has_prev %}
+                        <li class="page-item"><a class="page-link bg-dark border-secondary text-white" href="{{ url_for('admin.treks', page=treks.prev_num, q=q, status=status_filter) }}">«</a></li>
+                        {% endif %}
+                        {% for p in treks.iter_pages() %}
+                            {% if p %}
+                            <li class="page-item {{ 'active' if p == treks.page else '' }}">
+                                <a class="page-link bg-dark border-secondary text-white" href="{{ url_for('admin.treks', page=p, q=q, status=status_filter) }}">{{ p }}</a>
+                            </li>
+                            {% endif %}
+                        {% endfor %}
+                        {% if treks.has_next %}
+                        <li class="page-item"><a class="page-link bg-dark border-secondary text-white" href="{{ url_for('admin.treks', page=treks.next_num, q=q, status=status_filter) }}">»</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

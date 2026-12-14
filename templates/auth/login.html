@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block title %}Login – TrekManager{% endblock %}
+
+{% block content %}
+<div class="auth-page d-flex align-items-center justify-content-center">
+    <div class="auth-card glass-card">
+        <div class="text-center mb-4">
+            <div class="auth-logo mb-3">
+                <svg width="40" height="40" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="color: var(--accent-blue);">
+                  <line x1="50" y1="20" x2="50" y2="80" stroke="currentColor" stroke-width="1.5" />
+                  <line x1="20" y1="50" x2="80" y2="50" stroke="currentColor" stroke-width="1.5" />
+                  
+                  <polygon points="50,22 47,47 50,50" fill="currentColor" />
+                  <polygon points="50,22 53,47 50,50" fill="none" stroke="currentColor" stroke-width="0.75" />
+                  <polygon points="50,78 53,53 50,50" fill="currentColor" />
+                  <polygon points="50,78 47,53 50,50" fill="none" stroke="currentColor" stroke-width="0.75" />
+                  <polygon points="78,50 53,53 50,50" fill="currentColor" />
+                  <polygon points="78,50 53,47 50,50" fill="none" stroke="currentColor" stroke-width="0.75" />
+                  <polygon points="22,50 47,47 50,50" fill="currentColor" />
+                  <polygon points="22,50 47,53 50,50" fill="none" stroke="currentColor" stroke-width="0.75" />
+                  
+                  <line x1="33" y1="33" x2="67" y2="67" stroke="currentColor" stroke-width="0.75" />
+                  <line x1="67" y1="33" x2="33" y2="67" stroke="currentColor" stroke-width="0.75" />
+                  
+
+                  <text x="50" y="16" font-family="Georgia, serif" font-size="12" font-style="italic" text-anchor="middle" fill="currentColor">n</text>
+                  <text x="50" y="93" font-family="Georgia, serif" font-size="12" font-style="italic" text-anchor="middle" fill="currentColor">s</text>
+                  <text x="89" y="54" font-family="Georgia, serif" font-size="12" font-style="italic" text-anchor="middle" fill="currentColor">e</text>
+                  <text x="11" y="54" font-family="Georgia, serif" font-size="12" font-style="italic" text-anchor="middle" fill="currentColor">w</text>
+                </svg>
+            </div>
+            <h1 class="h3 fw-bold text-white">Welcome Back</h1>
+            <p class="text-muted">Sign in to your account</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('auth.login') }}" novalidate>
+            <div class="role-toggle mb-4">
+                <div class="role-btn-group">
+                    <input type="radio" class="btn-check" name="role" id="role_user" value="user" checked>
+                    <label class="btn btn-outline-primary w-50" for="role_user">
+                        <i class="bi bi-person-hiking me-1"></i> Trekker
+                    </label>
+                    <input type="radio" class="btn-check" name="role" id="role_staff" value="staff">
+                    <label class="btn btn-outline-primary w-50" for="role_staff">
+                        <i class="bi bi-person-badge me-1"></i> Staff
+                    </label>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label text-white-50 small" for="username">Username</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-dark border-secondary text-muted"><i class="bi bi-person"></i></span>
+                    <input type="text" class="form-control bg-dark border-secondary text-white" id="username" name="username" placeholder="Enter username" required autocomplete="username">
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label text-white-50 small" for="password">Password</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-dark border-secondary text-muted"><i class="bi bi-lock"></i></span>
+                    <input type="password" class="form-control bg-dark border-secondary text-white" id="password" name="password" placeholder="Enter password" required autocomplete="current-password">
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold" id="btn-login">
+                <i class="bi bi-box-arrow-in-right me-2"></i> Sign In
+            </button>
+        </form>
+
+        <hr class="my-4 border-secondary">
+
+        <div class="text-center text-muted small">
+            <p class="mb-1">New trekker? <a href="{{ url_for('auth.register_trekker') }}" class="text-primary">Register here</a></p>
+            <p class="mb-0">Trek staff? <a href="{{ url_for('auth.register_staff') }}" class="text-primary">Register as staff</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

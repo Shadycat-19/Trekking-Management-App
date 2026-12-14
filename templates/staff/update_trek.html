@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}Update Trek – Staff{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <nav class="sidebar">
+        <div class="sidebar-header"><span class="text-uppercase text-muted small fw-bold ls-1">Staff Panel</span></div>
+        <ul class="sidebar-nav">
+            <li><a href="{{ url_for('staff.dashboard') }}"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a></li>
+            <li><a href="{{ url_for('auth.logout') }}" class="text-danger-soft"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a></li>
+        </ul>
+    </nav>
+
+    <div class="dashboard-main">
+        <div class="page-header mb-4">
+            <h2 class="fw-bold text-white mb-0"><i class="bi bi-pencil-square me-2 text-info"></i>Update Trek</h2>
+            <a href="{{ url_for('staff.dashboard') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="glass-card p-4">
+                    <h6 class="text-white-50 text-uppercase small fw-bold mb-3">Trek Info</h6>
+                    <div class="mb-2">
+                        <span class="text-muted small">Name</span>
+                        <div class="text-white fw-semibold">{{ trek.name }}</div>
+                    </div>
+                    <div class="mb-2">
+                        <span class="text-muted small">Location</span>
+                        <div class="text-white">{{ trek.location }}</div>
+                    </div>
+                    <div class="mb-2">
+                        <span class="text-muted small">Difficulty</span>
+                        <div><span class="badge bg-{% if trek.difficulty=='Easy' %}success{% elif trek.difficulty=='Moderate' %}warning text-dark{% else %}danger{% endif %}">{{ trek.difficulty }}</span></div>
+                    </div>
+                    <div class="mb-2">
+                        <span class="text-muted small">Current Bookings</span>
+                        <div class="text-white">{{ trek.bookings.filter_by(status='Booked').count() }}</div>
+                    </div>
+                    <div>
+                        <span class="text-muted small">Current Status</span>
+                        <div><span class="badge status-badge-{{ trek.status|lower }}">{{ trek.status }}</span></div>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="col-lg-8">
+                <div class="glass-card p-4">
+                    <h6 class="text-white-50 text-uppercase small fw-bold mb-3">Update Details</h6>
+                    <form method="POST" action="{{ url_for('staff.update_trek', trek_id=trek.id) }}">
+                        <div class="mb-3">
+                            <label class="form-label text-white-50 small">Available Slots</label>
+                            <input type="number" name="available_slots"
+                                   class="form-control bg-dark border-secondary text-white"
+                                   value="{{ trek.available_slots }}" min="0" max="{{ trek.total_slots }}">
+                            <div class="form-text text-muted">Total slots: {{ trek.total_slots }} | Current bookings: {{ trek.bookings.filter_by(status='Booked').count() }}</div>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label text-white-50 small">Trek Status</label>
+                            <select name="status" class="form-select bg-dark border-secondary text-white">
+                                {% for s in ['Open', 'Closed', 'Completed'] %}
+                                <option value="{{ s }}" {{ 'selected' if trek.status == s }}>{{ s }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-save me-2"></i>Save Changes
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block title %}Manage Staff – Admin{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    {% include 'admin/_sidebar.html' %}
+    <div class="dashboard-main">
+        <div class="page-header mb-4">
+            <h2 class="fw-bold text-white mb-0"><i class="bi bi-person-badge me-2 text-primary"></i>Manage Staff</h2>
+        </div>
+
+        <div class="glass-card p-3 mb-4">
+            <form method="GET" class="row g-2 align-items-end">
+                <div class="col-md-6">
+                    <input type="text" name="q" value="{{ q }}" class="form-control bg-dark border-secondary text-white" placeholder="Search by name, username, or email...">
+                </div>
+                <div class="col-md-3">
+                    <select name="status" class="form-select bg-dark border-secondary text-white">
+                        <option value="">All Statuses</option>
+                        {% for s in ['pending','approved','rejected'] %}
+                        <option value="{{ s }}" {{ 'selected' if status_filter == s }}>{{ s|capitalize }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search"></i> Search</button>
+                </div>
+                <div class="col-md-1">
+                    <a href="{{ url_for('admin.staff') }}" class="btn btn-outline-secondary w-100">✕</a>
+                </div>
+            </form>
+        </div>
+
+        <div class="glass-card p-0 overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-dark table-hover mb-0">
+                    <thead class="table-header">
+                        <tr>
+                            <th>Name</th><th>Username</th><th>Email</th><th>Phone</th>
+                            <th>Experience</th><th>Status</th><th>Blacklisted</th><th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for s in staff.items %}
+                        <tr>
+                            <td class="fw-semibold text-white">{{ s.name }}</td>
+                            <td class="text-muted">{{ s.username }}</td>
+                            <td class="text-muted small">{{ s.email }}</td>
+                            <td class="text-muted small">{{ s.phone or '—' }}</td>
+                            <td class="text-muted small" style="max-width:180px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                {{ s.experience or '—' }}
+                            </td>
+                            <td>
+                                <span class="badge bg-{% if s.status=='approved' %}success{% elif s.status=='pending' %}warning text-dark{% else %}danger{% endif %}">
+                                    {{ s.status|capitalize }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if s.blacklisted %}
+                                <span class="badge bg-danger">Blacklisted</span>
+                                {% else %}
+                                <span class="badge bg-secondary">No</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="d-flex gap-1 flex-wrap">
+                                    {% if s.status == 'pending' %}
+                                    <form method="POST" action="{{ url_for('admin.approve_staff', staff_id=s.id) }}">
+                                        <button type="submit" class="btn btn-xs btn-success" title="Approve"><i class="bi bi-check-lg"></i></button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('admin.reject_staff', staff_id=s.id) }}">
+                                        <button type="submit" class="btn btn-xs btn-danger" title="Reject"><i class="bi bi-x-lg"></i></button>
+                                    </form>
+                                    {% endif %}
+                                    <form method="POST" action="{{ url_for('admin.blacklist_staff', staff_id=s.id) }}">
+                                        <button type="submit" class="btn btn-xs btn-{% if s.blacklisted %}outline-secondary{% else %}outline-warning{% endif %}" title="{{ 'Unblacklist' if s.blacklisted else 'Blacklist' }}">
+                                            <i class="bi bi-{% if s.blacklisted %}unlock{% else %}ban{% endif %}"></i>
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('admin.delete_staff', staff_id=s.id) }}"
+                                          onsubmit="return confirm('Remove staff member {{ s.name }}? This will unassign them from any treks.')">
+                                        <button type="submit" class="btn btn-xs btn-outline-danger" title="Remove"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="8" class="text-center text-muted py-4">No staff found.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if staff.pages > 1 %}
+            <div class="d-flex justify-content-center py-3">
+                <nav>
+                    <ul class="pagination pagination-sm mb-0">
+                        {% if staff.has_prev %}<li class="page-item"><a class="page-link bg-dark border-secondary text-white" href="{{ url_for('admin.staff', page=staff.prev_num, q=q, status=status_filter) }}">«</a></li>{% endif %}
+                        {% for p in staff.iter_pages() %}{% if p %}<li class="page-item {{ 'active' if p == staff.page else '' }}"><a class="page-link bg-dark border-secondary text-white" href="{{ url_for('admin.staff', page=p, q=q, status=status_filter) }}">{{ p }}</a></li>{% endif %}{% endfor %}
+                        {% if staff.has_next %}<li class="page-item"><a class="page-link bg-dark border-secondary text-white" href="{{ url_for('admin.staff', page=staff.next_num, q=q, status=status_filter) }}">»</a></li>{% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}My Dashboard – TrekManager{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <span class="text-uppercase text-muted small fw-bold ls-1">Trekker</span>
+        </div>
+        <ul class="sidebar-nav">
+            <li class="active"><a href="{{ url_for('user.dashboard') }}"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a></li>
+            <li><a href="{{ url_for('user.browse_treks') }}"><i class="bi bi-search"></i><span>Browse Treks</span></a></li>
+            <li><a href="{{ url_for('user.booking_history') }}"><i class="bi bi-bookmark-check"></i><span>My Bookings</span></a></li>
+            <li><a href="{{ url_for('user.view_guides') }}"><i class="bi bi-people"></i><span>Our Guides</span></a></li>
+            <li><a href="{{ url_for('user.edit_profile') }}"><i class="bi bi-pencil-square"></i><span>Edit Profile</span></a></li>
+            <li><a href="{{ url_for('user.change_password') }}"><i class="bi bi-key"></i><span>Change Password</span></a></li>
+            <li><a href="{{ url_for('auth.logout') }}" class="text-danger-soft"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a></li>
+        </ul>
+    </nav>
+
+    <div class="dashboard-main">
+        <div class="page-header mb-4">
+            <div>
+                <h2 class="fw-bold text-white mb-0">
+                    <i class="bi bi-person-hiking me-2 text-primary"></i>Welcome, {{ current_user.name }}!
+                </h2>
+                <p class="text-muted mb-0">Here's your trekking overview</p>
+            </div>
+            <a href="{{ url_for('user.browse_treks') }}" class="btn btn-primary btn-sm">
+                <i class="bi bi-search me-1"></i> Explore Treks
+            </a>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="stat-card stat-blue">
+                    <div class="stat-icon"><i class="bi bi-bookmark-check-fill"></i></div>
+                    <div class="stat-value">{{ upcoming_bookings|length }}</div>
+                    <div class="stat-label">Upcoming Bookings</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card stat-green">
+                    <div class="stat-icon"><i class="bi bi-trophy-fill"></i></div>
+                    <div class="stat-value">{{ completed }}</div>
+                    <div class="stat-label">Completed Treks</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card stat-orange">
+                    <div class="stat-icon"><i class="bi bi-x-circle-fill"></i></div>
+                    <div class="stat-value">{{ cancelled }}</div>
+                    <div class="stat-label">Cancelled Bookings</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card p-4">
+            <h6 class="text-white-50 fw-semibold mb-3 text-uppercase ls-1">
+                <i class="bi bi-calendar2-week me-2"></i>Upcoming Treks
+            </h6>
+            {% if upcoming_bookings %}
+            <div class="row g-3">
+                {% for b in upcoming_bookings %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="trek-card">
+                        {% if b.trek.image_filename %}
+                        <img src="{{ url_for('static', filename='uploads/' + b.trek.image_filename) }}" alt="{{ b.trek.name }}" class="trek-card-img">
+                        {% else %}
+                        <div class="trek-card-img-placeholder"><i class="bi bi-mountain-snow"></i></div>
+                        {% endif %}
+                        <div class="trek-card-body">
+                            <h6 class="text-white fw-bold mb-1">{{ b.trek.name }}</h6>
+                            <p class="text-muted small mb-2"><i class="bi bi-geo-alt me-1"></i>{{ b.trek.location }}</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="badge bg-{% if b.trek.difficulty=='Easy' %}success{% elif b.trek.difficulty=='Moderate' %}warning text-dark{% else %}danger{% endif %}">{{ b.trek.difficulty }}</span>
+                                <span class="text-muted small">{{ b.trek.duration_days }} days</span>
+                            </div>
+                            <div class="mt-2 d-flex justify-content-between align-items-center">
+                                <span class="text-primary fw-bold">₹{{ b.trek.price|int }}</span>
+                                <form method="POST" action="{{ url_for('user.cancel_booking', booking_id=b.id) }}"
+                                      onsubmit="return confirm('Cancel this booking?')">
+                                    <button type="submit" class="btn btn-xs btn-outline-danger">Cancel</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-binoculars display-4 d-block mb-2"></i>
+                <p>No upcoming bookings. <a href="{{ url_for('user.browse_treks') }}" class="text-primary">Browse treks</a></p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

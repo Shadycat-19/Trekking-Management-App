@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Register as Staff – TrekManager{% endblock %}
+
+{% block content %}
+<div class="auth-page d-flex align-items-center justify-content-center py-5">
+    <div class="auth-card glass-card" style="max-width:580px; width:100%">
+        <div class="text-center mb-4">
+            <div class="auth-logo mb-3"><i class="bi bi-person-badge"></i></div>
+            <h1 class="h3 fw-bold text-white">Trek Staff Registration</h1>
+            <p class="text-muted small">Your account will require admin approval</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('auth.register_staff') }}" novalidate>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label text-white-50 small">Full Name *</label>
+                    <input type="text" class="form-control bg-dark border-secondary text-white" name="name" required placeholder="Your full name">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label text-white-50 small">Username *</label>
+                    <input type="text" class="form-control bg-dark border-secondary text-white" name="username" required placeholder="Choose a username">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label text-white-50 small">Email *</label>
+                    <input type="email" class="form-control bg-dark border-secondary text-white" name="email" required placeholder="your@email.com">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label text-white-50 small">Phone</label>
+                    <input type="tel" class="form-control bg-dark border-secondary text-white" name="phone" placeholder="+91 00000 00000">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label text-white-50 small">Age</label>
+                    <input type="number" class="form-control bg-dark border-secondary text-white" name="age" min="18" max="65" placeholder="30">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label text-white-50 small">Gender</label>
+                    <select class="form-select bg-dark border-secondary text-white" name="gender">
+                        <option value="">Select</option>
+                        <option>Male</option>
+                        <option>Female</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label class="form-label text-white-50 small">Trekking Experience</label>
+                    <textarea class="form-control bg-dark border-secondary text-white" name="experience" rows="2" placeholder="Describe your trekking experience (years, notable treks, certifications...)"></textarea>
+                </div>
+                <div class="col-12">
+                    <label class="form-label text-white-50 small">Address</label>
+                    <input type="text" class="form-control bg-dark border-secondary text-white" name="address" placeholder="Your current address">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label text-white-50 small">Password *</label>
+                    <input type="password" class="form-control bg-dark border-secondary text-white" name="password" required placeholder="Min. 6 characters">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label text-white-50 small">Confirm Password *</label>
+                    <input type="password" class="form-control bg-dark border-secondary text-white" name="confirm_password" required placeholder="Repeat password">
+                </div>
+                <div class="col-12 mt-2">
+                    <div class="alert alert-info py-2 small">
+                        <i class="bi bi-info-circle me-1"></i> Registration is pending. Admin must approve before you can login.
+                    </div>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">
+                        <i class="bi bi-send me-2"></i> Submit Staff Application
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <div class="text-center mt-3 text-muted small">
+            Already approved? <a href="{{ url_for('auth.login') }}" class="text-primary">Login here</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

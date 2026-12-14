@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% block title %}Browse Treks – TrekManager{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <nav class="sidebar">
+        <div class="sidebar-header"><span class="text-uppercase text-muted small fw-bold ls-1">Trekker</span></div>
+        <ul class="sidebar-nav">
+            <li><a href="{{ url_for('user.dashboard') }}"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a></li>
+            <li class="active"><a href="{{ url_for('user.browse_treks') }}"><i class="bi bi-search"></i><span>Browse Treks</span></a></li>
+            <li><a href="{{ url_for('user.booking_history') }}"><i class="bi bi-bookmark-check"></i><span>My Bookings</span></a></li>
+            <li><a href="{{ url_for('user.view_guides') }}"><i class="bi bi-people"></i><span>Our Guides</span></a></li>
+            <li><a href="{{ url_for('user.edit_profile') }}"><i class="bi bi-pencil-square"></i><span>Edit Profile</span></a></li>
+            <li><a href="{{ url_for('auth.logout') }}" class="text-danger-soft"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a></li>
+        </ul>
+    </nav>
+
+    <div class="dashboard-main">
+        <div class="page-header mb-4">
+            <h2 class="fw-bold text-white mb-0"><i class="bi bi-search me-2 text-primary"></i>Browse Treks</h2>
+        </div>
+
+        <div class="glass-card p-3 mb-4">
+            <form method="GET" class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label text-white-50 small mb-1">Search</label>
+                    <input type="text" name="q" value="{{ q }}" class="form-control bg-dark border-secondary text-white" placeholder="Name or location...">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label text-white-50 small mb-1">Difficulty</label>
+                    <select name="difficulty" class="form-select bg-dark border-secondary text-white">
+                        <option value="">All Difficulties</option>
+                        {% for d in ['Easy','Moderate','Hard'] %}
+                        <option {{ 'selected' if difficulty == d }}>{{ d }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label text-white-50 small mb-1">Sort By</label>
+                    <select name="sort_by" class="form-select bg-dark border-secondary text-white">
+                        <option value="" {{ 'selected' if not sort_by }}>Newest</option>
+                        <option value="wheelchair" {{ 'selected' if sort_by == 'wheelchair' }}>Wheelchair First</option>
+                        <option value="vi_friendly" {{ 'selected' if sort_by == 'vi_friendly' }}>VI-Friendly First</option>
+                        <option value="female_guide" {{ 'selected' if sort_by == 'female_guide' }}>Female Guide First</option>
+                        <option value="price_asc" {{ 'selected' if sort_by == 'price_asc' }}>Price: Low → High</option>
+                        <option value="price_desc" {{ 'selected' if sort_by == 'price_desc' }}>Price: High → Low</option>
+                        <option value="duration_asc" {{ 'selected' if sort_by == 'duration_asc' }}>Shortest First</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label text-white-50 small mb-1">Guide Language</label>
+                    <select name="language" class="form-select bg-dark border-secondary text-white">
+                        <option value="">Any Language</option>
+                        {% for lang in ['English','Hindi','Nepali','Spanish'] %}
+                        <option value="{{ lang }}" {{ 'selected' if language == lang }}>{{ lang }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <!-- Toggle filters row -->
+                <div class="col-md-3 d-flex flex-wrap gap-3 align-items-center pt-1">
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" name="kid_friendly" id="kidFriendlyFilter" {% if kid_friendly %}checked{% endif %}>
+                        <label class="form-check-label text-white-50 small mb-0" for="kidFriendlyFilter"><i class="bi bi-person-hearts text-primary me-1"></i>Kids</label>
+                    </div>
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" name="wheelchair" id="wheelchairFilter" {% if wheelchair %}checked{% endif %}>
+                        <label class="form-check-label text-white-50 small mb-0" for="wheelchairFilter"><i class="bi bi-wheelchair text-info me-1"></i>Wheelchair</label>
+                    </div>
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" name="vi_friendly" id="viFriendlyFilter" {% if vi_friendly %}checked{% endif %}>
+                        <label class="form-check-label text-white-50 small mb-0" for="viFriendlyFilter"><i class="bi bi-eye-slash text-warning me-1"></i>VI</label>
+                    </div>
+                </div>
+                <div class="col-md-auto pt-1">
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-3"><i class="bi bi-funnel"></i> Filter</button>
+                        <a href="{{ url_for('user.browse_treks') }}" class="btn btn-outline-secondary"><i class="bi bi-x-circle"></i></a>
+                    </div>
+                </div>
+            </form>
+
+        {% if treks.items %}
+        <div class="row g-4">
+            {% for trek in treks.items %}
+            <div class="col-md-6 col-lg-4">
+                <div class="trek-card h-100">
+                    {% if trek.image_filename %}
+                    <img src="{{ url_for('static', filename='uploads/' + trek.image_filename) }}" alt="{{ trek.name }}" class="trek-card-img">
+                    {% else %}
+                    <div class="trek-card-img-placeholder"><i class="bi bi-mountain-snow"></i></div>
+                    {% endif %}
+                    <div class="trek-card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <h6 class="text-white fw-bold mb-0">
+                                {{ trek.name }}
+                                {% if trek.difficulty == 'Easy' and trek.is_kid_friendly %}
+                                <span class="badge bg-success-soft text-white ms-1" style="font-size: 0.65rem;" title="Kid Friendly"><i class="bi bi-person-hearts me-1"></i>Kids</span>
+                                {% endif %}
+                                {% if trek.wheelchair_accessible %}
+                                <span class="badge bg-info text-dark ms-1" style="font-size: 0.65rem;" title="Wheelchair Accessible"><i class="bi bi-wheelchair"></i></span>
+                                {% endif %}
+                                {% if trek.visually_impaired_friendly %}
+                                <span class="badge bg-warning text-dark ms-1" style="font-size: 0.65rem;" title="Visually Impaired Friendly"><i class="bi bi-eye-slash"></i></span>
+                                {% endif %}
+                            </h6>
+                            <span class="badge bg-{% if trek.difficulty=='Easy' %}success{% elif trek.difficulty=='Moderate' %}warning text-dark{% else %}danger{% endif %}">{{ trek.difficulty }}</span>
+                        </div>
+                        <p class="text-muted small mb-2"><i class="bi bi-geo-alt me-1"></i>{{ trek.location }}</p>
+                        {% if trek.description %}
+                        <p class="text-muted small mb-2" style="overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">{{ trek.description }}</p>
+                        {% endif %}
+                        <div class="mt-auto">
+                            <div class="d-flex gap-3 text-muted small mb-1">
+                                <span><i class="bi bi-clock me-1"></i>{{ trek.duration_days }} days</span>
+                                <span><i class="bi bi-people me-1"></i>{{ trek.available_slots }} slots left</span>
+                            </div>
+                            {% set t_avg, t_count = trek.ratings | selectattr('trek_id', 'equalto', trek.id) | list | length, 0 %}
+                            {% if trek.ratings | list | length > 0 %}
+                            {% set total_stars = trek.ratings | map(attribute='stars') | sum %}
+                            {% set avg_display = (total_stars / (trek.ratings | list | length)) | round(1) %}
+                            <div class="mb-2 d-flex align-items-center gap-1">
+                                {% for i in range(1,6) %}
+                                <i class="bi bi-star{% if i <= avg_display | int %}-fill{% elif (avg_display - (avg_display|int)) >= 0.5 and i == (avg_display|int) + 1 %}-half{% endif %} text-warning" style="font-size:0.8rem;"></i>
+                                {% endfor %}
+                                <span class="text-muted" style="font-size:0.72rem;">{{ avg_display }} ({{ trek.ratings | list | length }})</span>
+                            </div>
+                            {% else %}
+                            <div class="mb-2 text-muted" style="font-size:0.72rem;"><i class="bi bi-star text-warning me-1"></i>No ratings yet</div>
+                            {% endif %}
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-primary fw-bold fs-5">₹{{ trek.price|int }}</span>
+                                <a href="{{ url_for('user.view_trek', trek_id=trek.id) }}" class="btn btn-sm btn-primary">
+                                    View & Book <i class="bi bi-arrow-right ms-1"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if treks.pages > 1 %}
+        <div class="d-flex justify-content-center mt-4">
+            <nav>
+                <ul class="pagination">
+                    {% if treks.has_prev %}<li class="page-item"><a class="page-link bg-dark border-secondary text-white" href="{{ url_for('user.browse_treks', page=treks.prev_num, q=q, difficulty=difficulty, duration=duration) }}">«</a></li>{% endif %}
+                    {% for p in treks.iter_pages() %}{% if p %}<li class="page-item {{ 'active' if p == treks.page }}"><a class="page-link bg-dark border-secondary text-white" href="{{ url_for('user.browse_treks', page=p, q=q, difficulty=difficulty, duration=duration) }}">{{ p }}</a></li>{% endif %}{% endfor %}
+                    {% if treks.has_next %}<li class="page-item"><a class="page-link bg-dark border-secondary text-white" href="{{ url_for('user.browse_treks', page=treks.next_num, q=q, difficulty=difficulty, duration=duration) }}">»</a></li>{% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-5 glass-card">
+            <i class="bi bi-binoculars display-3 text-muted d-block mb-3"></i>
+            <h5 class="text-white">No treks found</h5>
+            <p class="text-muted">Try adjusting your search filters.</p>
+            <a href="{{ url_for('user.browse_treks') }}" class="btn btn-outline-primary">Clear Filters</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

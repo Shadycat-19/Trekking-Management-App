@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Trekking Management Application - Manage treks, bookings, and staff">
+    <title>{% block title %}Trekking Management App{% endblock %}</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark fixed-top" id="mainNav">
+    <div class="container-fluid px-4">
+        <a class="navbar-brand d-flex align-items-center gap-2" href="/">
+            <span class="brand-icon">
+                <svg width="28" height="28" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+
+                  <line x1="50" y1="20" x2="50" y2="80" stroke="currentColor" stroke-width="1.5" />
+                  <line x1="20" y1="50" x2="80" y2="50" stroke="currentColor" stroke-width="1.5" />
+                  
+                  <polygon points="50,22 47,47 50,50" fill="currentColor" />
+                  <polygon points="50,22 53,47 50,50" fill="none" stroke="currentColor" stroke-width="0.75" />
+
+                  <polygon points="50,78 53,53 50,50" fill="currentColor" />
+                  <polygon points="50,78 47,53 50,50" fill="none" stroke="currentColor" stroke-width="0.75" />
+
+                  <polygon points="78,50 53,53 50,50" fill="currentColor" />
+                  <polygon points="78,50 53,47 50,50" fill="none" stroke="currentColor" stroke-width="0.75" />
+
+                  <polygon points="22,50 47,47 50,50" fill="currentColor" />
+                  <polygon points="22,50 47,53 50,50" fill="none" stroke="currentColor" stroke-width="0.75" />
+                  
+
+                  <line x1="33" y1="33" x2="67" y2="67" stroke="currentColor" stroke-width="0.75" />
+                  <line x1="67" y1="33" x2="33" y2="67" stroke="currentColor" stroke-width="0.75" />
+                  
+
+                  <text x="50" y="16" font-family="Georgia, serif" font-size="12" font-style="italic" text-anchor="middle" fill="currentColor">n</text>
+                  <text x="50" y="93" font-family="Georgia, serif" font-size="12" font-style="italic" text-anchor="middle" fill="currentColor">s</text>
+                  <text x="89" y="54" font-family="Georgia, serif" font-size="12" font-style="italic" text-anchor="middle" fill="currentColor">e</text>
+                  <text x="11" y="54" font-family="Georgia, serif" font-size="12" font-style="italic" text-anchor="middle" fill="currentColor">w</text>
+                </svg>
+            </span>
+            <span class="brand-text">TrekManager</span>
+        </a>
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarMain">
+            <ul class="navbar-nav ms-auto align-items-center gap-1">
+                {% if current_user.is_authenticated %}
+                    {% set is_staff = current_user.__class__.__name__ == 'Staff' %}
+                    {% set is_admin = not is_staff and current_user.role == 'admin' %}
+                    {% set is_user = not is_staff and not is_admin %}
+
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" data-bs-toggle="dropdown">
+                            <span class="avatar-circle">{{ current_user.name[0].upper() }}</span>
+                            {{ current_user.name }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end glass-dropdown">
+                            {% if is_user %}
+                            <li><a class="dropdown-item" href="{{ url_for('user.edit_profile') }}"><i class="bi bi-pencil-square me-2"></i>Edit Profile</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('user.change_password') }}"><i class="bi bi-key me-2"></i>Change Password</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            {% endif %}
+                            <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+                        </ul>
+                    </li>
+                {% else %}
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('auth.login') }}">Login</a></li>
+                    <li class="nav-item"><a class="btn btn-primary btn-sm px-3 ms-2" href="{{ url_for('auth.register_trekker') }}">Register</a></li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="flash-container">
+    {% with messages = get_flashed_messages(with_categories=True) %}
+        {% if messages %}
+            <div class="container-fluid px-4 mt-2">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show alert-custom" role="alert">
+                        <i class="bi bi-{% if category == 'success' %}check-circle{% elif category == 'danger' %}exclamation-circle{% elif category == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %} me-2"></i>
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+</div>
+
+<main class="main-content">
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="footer-bar">
+    <div class="container-fluid px-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span class="text-muted small"><i class="bi bi-compass me-1"></i> TrekManager &copy; 2024</span>
+            <span class="text-muted small">Adventure Awaits</span>
+        </div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

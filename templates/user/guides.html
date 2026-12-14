@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block title %}Our Guides – TrekManager{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <nav class="sidebar">
+        <div class="sidebar-header"><span class="text-uppercase text-muted small fw-bold ls-1">Trekker</span></div>
+        <ul class="sidebar-nav">
+            <li><a href="{{ url_for('user.dashboard') }}"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a></li>
+            <li><a href="{{ url_for('user.browse_treks') }}"><i class="bi bi-search"></i><span>Browse Treks</span></a></li>
+            <li><a href="{{ url_for('user.booking_history') }}"><i class="bi bi-bookmark-check"></i><span>My Bookings</span></a></li>
+            <li class="active"><a href="{{ url_for('user.view_guides') }}"><i class="bi bi-people"></i><span>Our Guides</span></a></li>
+            <li><a href="{{ url_for('user.edit_profile') }}"><i class="bi bi-pencil-square"></i><span>Edit Profile</span></a></li>
+            <li><a href="{{ url_for('auth.logout') }}" class="text-danger-soft"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a></li>
+        </ul>
+    </nav>
+
+    <div class="dashboard-main">
+        <div class="page-header mb-4">
+            <h2 class="fw-bold text-white mb-0"><i class="bi bi-people me-2 text-primary"></i>Our Expert Guides</h2>
+            <p class="text-muted mb-0">Meet the certified professionals who lead our expeditions.</p>
+        </div>
+
+        <div class="row g-4">
+            {% for guide in all_guides %}
+            {% set g_rating = guide_ratings.get(guide.id, {'avg': none, 'count': 0}) %}
+            <div class="col-md-6 col-lg-4">
+                <div class="glass-card p-4 h-100 d-flex flex-column">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="avatar-circle me-3">{{ guide.name[0].upper() }}</div>
+                        <div>
+                            <h5 class="text-white fw-bold mb-0">{{ guide.name }}</h5>
+                            <span class="badge bg-{% if guide.gender=='Female' %}primary{% else %}secondary{% endif %}-soft text-white small" style="font-size:0.75rem;">
+                                <i class="bi bi-gender-{{ guide.gender|lower }} me-1"></i>{{ guide.gender }}
+                            </span>
+                            {% if guide.knows_sign_language %}
+                            <span class="badge bg-warning-soft text-white small ms-1" style="font-size:0.75rem;">
+                                <i class="bi bi-hand-index-thumb me-1"></i>Sign Language
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-2 d-flex align-items-center gap-1">
+                        {% if g_rating.avg %}
+                        {% for i in range(1,6) %}
+                        <i class="bi bi-star{% if i <= g_rating.avg|int %}-fill{% elif (g_rating.avg - g_rating.avg|int) >= 0.5 and i == g_rating.avg|int + 1 %}-half{% endif %} text-warning" style="font-size:0.85rem;"></i>
+                        {% endfor %}
+                        <span class="text-white fw-semibold small ms-1">{{ g_rating.avg }}</span>
+                        <span class="text-muted" style="font-size:0.72rem;">({{ g_rating.count }} review{{ 's' if g_rating.count != 1 }})</span>
+                        {% else %}
+                        {% for i in range(5) %}<i class="bi bi-star text-muted" style="font-size:0.85rem;"></i>{% endfor %}
+                        <span class="text-muted small ms-1">No ratings yet</span>
+                        {% endif %}
+                    </div>
+
+                    {% if guide.experience %}
+                    <p class="text-white-50 small mb-3 flex-grow-1">
+                        <strong class="text-white small">Bio & Experience:</strong><br>
+                        {{ guide.experience }}
+                    </p>
+                    {% endif %}
+
+                    <div class="mt-auto">
+                        <hr class="border-secondary my-2">
+                        <div class="text-muted small {% if guide.id in user_completed_guides %}mb-2{% endif %}">
+                            <strong class="text-white small"><i class="bi bi-translate me-1"></i>Languages:</strong>
+                            <span class="text-info">{{ guide.languages }}</span>
+                        </div>
+
+                        {% if guide.id in user_completed_guides %}
+                        <div class="border-top border-secondary pt-2 mt-2">
+                            {% set my_stars = user_ratings_map.get(guide.id, 0) %}
+                            {% set my_review = user_reviews_map.get(guide.id, '') %}
+                            <form method="POST" action="{{ url_for('user.rate_guide', staff_id=guide.id) }}" class="rating-guide-form-card">
+                                <div class="d-flex gap-2 mb-2 star-rating-input">
+                                    {% for i in range(1, 6) %}
+                                    <label class="star-label-guide" for="star-g{{ guide.id }}-{{ i }}" title="{{ i }} star{{ 's' if i > 1 }}">
+                                        <input type="radio" name="stars" id="star-g{{ guide.id }}-{{ i }}" value="{{ i }}" style="display:none;"
+                                            {{ 'checked' if my_stars == i }}>
+                                        <i class="bi bi-star{% if i <= my_stars %}-fill{% endif %} text-warning fs-5" style="cursor:pointer;"></i>
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                                <textarea name="review" class="form-control form-control-sm bg-dark border-secondary text-white mb-2" rows="1"
+                                    placeholder="Rate your guide... (optional)">{{ my_review }}</textarea>
+                                <button type="submit" class="btn btn-xs btn-outline-warning w-100 fw-semibold text-white">
+                                    {{ 'Update Rating' if my_stars else 'Submit Rating' }}
+                                </button>
+                            </form>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12">
+                <div class="glass-card p-5 text-center text-muted">
+                    <i class="bi bi-people fs-1 d-block mb-3"></i>
+                    No expert guides found.
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<style>
+.star-label-guide i { transition: transform 0.1s, color 0.1s; }
+.star-label-guide:hover i, .star-label-guide:hover ~ .star-label-guide i { color: #ffc107 !important; }
+.star-label-guide i:hover { transform: scale(1.2); }
+</style>
+<script>
+document.querySelectorAll('.star-label-guide').forEach(function(label) {
+    label.addEventListener('mouseenter', function() {
+        const form = this.closest('form');
+        const val = parseInt(this.querySelector('input').value);
+        form.querySelectorAll('.star-label-guide i').forEach(function(icon, idx) {
+            icon.className = (idx < val ? 'bi bi-star-fill' : 'bi bi-star') + ' text-warning fs-5';
+            icon.style.cursor = 'pointer';
+        });
+    });
+    label.addEventListener('click', function() {
+        this.querySelector('input').checked = true;
+    });
+});
+</script>
+{% endblock %}

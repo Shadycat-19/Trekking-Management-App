@@ -1,0 +1,434 @@
+{% extends 'base.html' %}
+{% block title %}{{ trek.name }} – TrekManager{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <nav class="sidebar">
+        <div class="sidebar-header"><span class="text-uppercase text-muted small fw-bold ls-1">Trekker</span></div>
+        <ul class="sidebar-nav">
+            <li><a href="{{ url_for('user.dashboard') }}"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a></li>
+            <li><a href="{{ url_for('user.browse_treks') }}"><i class="bi bi-search"></i><span>Browse Treks</span></a></li>
+            <li><a href="{{ url_for('user.booking_history') }}"><i class="bi bi-bookmark-check"></i><span>My Bookings</span></a></li>
+            <li><a href="{{ url_for('auth.logout') }}" class="text-danger-soft"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a></li>
+        </ul>
+    </nav>
+
+    <div class="dashboard-main">
+        <div class="page-header mb-4">
+            <a href="{{ url_for('user.browse_treks') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back to Treks</a>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="glass-card overflow-hidden">
+                    {% if trek.image_filename %}
+                    <img src="{{ url_for('static', filename='uploads/' + trek.image_filename) }}"
+                         alt="{{ trek.name }}" style="width:100%; height:280px; object-fit:cover;">
+                    {% else %}
+                    <div style="height:200px; background:linear-gradient(135deg,#1a2744,#0e3a5c); display:flex; align-items:center; justify-content:center;">
+                        <i class="bi bi-mountain-snow text-primary" style="font-size:5rem; opacity:0.4;"></i>
+                    </div>
+                    {% endif %}
+                    <div class="p-4">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <h1 class="h3 text-white fw-bold mb-0">
+                                {{ trek.name }}
+                                {% if trek.difficulty == 'Easy' and trek.is_kid_friendly %}
+                                <span class="badge bg-success-soft text-white ms-2 fs-6"><i class="bi bi-person-hearts me-1"></i>Kid Friendly</span>
+                                {% endif %}
+                                {% if trek.wheelchair_accessible %}
+                                <span class="badge bg-info text-dark ms-1 fs-6"><i class="bi bi-wheelchair me-1"></i>Wheelchair OK</span>
+                                {% endif %}
+                                {% if trek.visually_impaired_friendly %}
+                                <span class="badge bg-warning text-dark ms-1 fs-6"><i class="bi bi-eye-slash me-1"></i>VI Friendly</span>
+                                {% endif %}
+                            </h1>
+                            <span class="badge bg-{% if trek.difficulty=='Easy' %}success{% elif trek.difficulty=='Moderate' %}warning text-dark{% else %}danger{% endif %} fs-6">{{ trek.difficulty }}</span>
+                        </div>
+                        <p class="text-muted mb-3"><i class="bi bi-geo-alt me-1"></i>{{ trek.location }}</p>
+                        {% if trek.description %}
+                        <p class="text-white-50">{{ trek.description }}</p>
+                        {% endif %}
+
+                        <div class="row g-3 mt-2">
+                            <div class="col-sm-4">
+                                <div class="info-chip">
+                                    <i class="bi bi-clock text-primary"></i>
+                                    <span class="text-white">{{ trek.duration_days }} days</span>
+                                </div>
+                            </div>
+                            <div class="col-sm-4">
+                                <div class="info-chip">
+                                    <i class="bi bi-people text-primary"></i>
+                                    <span class="text-white">{{ trek.available_slots }} / {{ trek.total_slots }} slots</span>
+                                </div>
+                            </div>
+                            <div class="col-sm-4">
+                                <div class="info-chip">
+                                    <i class="bi bi-circle-fill text-{% if trek.status=='Open' %}success{% else %}secondary{% endif %}"></i>
+                                    <span class="text-white">{{ trek.status }}</span>
+                                </div>
+                            </div>
+                            {% if trek.start_date %}
+                            <div class="col-sm-6">
+                                <div class="info-chip">
+                                    <i class="bi bi-calendar-event text-primary"></i>
+                                    <span class="text-white">{{ trek.start_date.strftime('%d %b %Y') }} → {{ trek.end_date.strftime('%d %b %Y') if trek.end_date else '?' }}</span>
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% if trek.assigned_staff %}
+                            <div class="col-sm-6">
+                                <div class="info-chip">
+                                    <i class="bi bi-person-badge text-primary"></i>
+                                    <span class="text-white">Guide: {{ trek.assigned_staff.name }}</span>
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% if trek_avg %}
+                            <div class="col-sm-6">
+                                <div class="info-chip">
+                                    <i class="bi bi-star-fill text-warning"></i>
+                                    <span class="text-white">
+                                        {% for i in range(1,6) %}<i class="bi bi-star{% if i <= trek_avg|int %}-fill{% elif (trek_avg - trek_avg|int) >= 0.5 and i == trek_avg|int + 1 %}-half{% endif %} text-warning" style="font-size:0.75rem;"></i>{% endfor %}
+                                        <strong>{{ trek_avg }}</strong> <span class="text-muted small">({{ trek_count }} review{{ 's' if trek_count != 1 }})</span>
+                                    </span>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Roster & Gender Distribution Card -->
+                <div class="glass-card p-4 mt-4">
+                    <h5 class="fw-bold text-white mb-3"><i class="bi bi-people me-2 text-primary"></i>Who is Going (Group Gender Roster)</h5>
+                    <p class="text-muted small mb-3">Check the list of other registered trekkers by gender. No names are displayed for privacy.</p>
+                    
+                    <div class="row g-3 mb-4">
+                        <div class="col-4">
+                            <div class="bg-dark p-3 rounded text-center border border-secondary">
+                                <span class="d-block text-muted small"><i class="bi bi-gender-female text-primary me-1"></i>Females</span>
+                                <span class="fs-4 fw-bold text-white">{{ gender_distribution['Female'] }}</span>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="bg-dark p-3 rounded text-center border border-secondary">
+                                <span class="d-block text-muted small"><i class="bi bi-gender-male text-info me-1"></i>Males</span>
+                                <span class="fs-4 fw-bold text-white">{{ gender_distribution['Male'] }}</span>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="bg-dark p-3 rounded text-center border border-secondary">
+                                <span class="d-block text-muted small"><i class="bi bi-gender-ambiguous text-muted me-1"></i>Others</span>
+                                <span class="fs-4 fw-bold text-white">{{ gender_distribution['Other'] }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if bookings_booked %}
+                    <div class="table-responsive">
+                        <table class="table table-dark table-hover mb-0 small">
+                            <thead>
+                                <tr><th>#</th><th>Trekker Gender</th><th>Group Size</th></tr>
+                            </thead>
+                            <tbody>
+                            {% for b in bookings_booked %}
+                                <tr>
+                                    <td class="text-muted">{{ loop.index }}</td>
+                                    <td class="text-white">
+                                        <i class="bi bi-person-circle me-2 text-{% if b.trekker and b.trekker.gender == 'Female' %}primary{% elif b.trekker and b.trekker.gender == 'Male' %}info{% else %}muted{% endif %}"></i>
+                                        {{ b.trekker.gender if b.trekker else 'Anonymous' }}
+                                    </td>
+                                    <td class="text-white fw-bold">{{ b.num_people }}</td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-3 text-muted small">
+                        <i class="bi bi-info-circle d-block mb-1 fs-5"></i>
+                        No trekkers registered yet. Be the first to book!
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="glass-card p-4 position-sticky" style="top:85px;">
+                    <h5 class="text-white fw-bold mb-1">Book This Trek</h5>
+                    <div class="text-primary fw-bold fs-2 mb-3">₹{{ trek.price|int }}</div>
+
+                    {% if trek.status != 'Open' %}
+                    <div class="alert alert-warning py-2 small">
+                        <i class="bi bi-exclamation-triangle me-1"></i> This trek is currently <strong>{{ trek.status }}</strong> and not accepting bookings.
+                    </div>
+                    {% elif not trek.start_date or trek.start_date <= today %}
+                    <div class="alert alert-danger py-2 small">
+                        <i class="bi bi-exclamation-triangle me-1"></i> You can only book treks starting in the future (tomorrow or later).
+                    </div>
+                    {% elif on_waitlist %}
+                    <div class="alert alert-warning py-2 small">
+                        <i class="bi bi-clock me-1"></i> You are on the waitlist for this trek (slots: {{ on_waitlist.num_people }}).
+                    </div>
+                    <a href="{{ url_for('user.booking_history') }}" class="btn btn-outline-warning w-100">View My Waitlists</a>
+                    {% elif already_booked %}
+                    <div class="alert alert-success py-2 small">
+                        <i class="bi bi-check-circle me-1"></i> You've already booked this trek!
+                    </div>
+                    <a href="{{ url_for('user.booking_history') }}" class="btn btn-outline-success w-100">View My Bookings</a>
+                    {% else %}
+                    <form method="POST" action="{{ url_for('user.book_trek', trek_id=trek.id) }}"
+                          onsubmit="return confirm('Confirm booking/waitlist request for {{ trek.name }}?')">
+                        <div class="mb-3 text-muted small">
+                            <div class="d-flex justify-content-between"><span>Price per person</span><span class="text-white">₹{{ trek.price|int }}</span></div>
+                            <div class="d-flex justify-content-between"><span>Slots left</span><span class="text-white" id="slotsLeft">{{ trek.available_slots }}</span></div>
+                            <div class="d-flex justify-content-between"><span>Duration</span><span class="text-white">{{ trek.duration_days }} days</span></div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label text-white-50 small">Number of People (Group Booking)</label>
+                            <input type="number" name="num_people" id="numPeople" class="form-control bg-dark border-secondary text-white" value="1" min="1" max="50">
+                        </div>
+
+                        <!-- Dynamic Group Members Fields Container -->
+                        <div id="groupMembersContainer" class="mb-3" style="display: none;">
+                            <label class="form-label text-white-50 small mb-2 d-block border-bottom border-secondary pb-1">
+                                <i class="bi bi-person-fill-add text-primary me-1"></i>Additional Group Members Details
+                            </label>
+                            <div id="membersFields"></div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label text-white-50 small">Request Specific Guide (Optional)</label>
+                             <select name="requested_staff_id" class="form-select bg-dark border-secondary text-white">
+                                 <option value="">No preference</option>
+                                 {% for guide in all_guides %}
+                                     {% if trek.guide_gender_req == 'Any' or guide.gender == trek.guide_gender_req %}
+                                     <option value="{{ guide.id }}">{{ guide.name }} ({{ guide.gender }}, speaks: {{ guide.languages }})</option>
+                                     {% endif %}
+                                 {% endfor %}
+                             </select>
+                        </div>
+
+                        {% if current_user.gender == 'Female' %}
+                        <div class="form-check mb-3">
+                            <input class="form-check-input bg-dark border-secondary" type="checkbox" name="request_female_guide" id="requestFemaleGuide"
+                                   {% if trek.guide_gender_req == 'Female' %}checked disabled{% endif %}>
+                            <label class="form-check-label text-white-50 small" for="requestFemaleGuide">
+                                {% if trek.guide_gender_req == 'Female' %}
+                                <i class="bi bi-gender-female text-primary me-1"></i>Female guide guaranteed
+                                {% else %}
+                                Prefer a female guide
+                                {% endif %}
+                            </label>
+                            {% if trek.guide_gender_req == 'Female' %}
+                            <input type="hidden" name="request_female_guide" value="on">
+                            {% endif %}
+                        </div>
+                        {% elif trek.guide_gender_req == 'Female' %}
+                        <div class="mb-3 text-white-50 small">
+                            <i class="bi bi-gender-female text-primary me-1"></i>Led by a female guide
+                        </div>
+                        {% endif %}
+
+                        <div class="form-check mb-3">
+                            <input class="form-check-input bg-dark border-secondary" type="checkbox" name="request_sign_language_guide" id="requestSignLanguageGuide">
+                            <label class="form-check-label text-white-50 small" for="requestSignLanguageGuide">
+                                <i class="bi bi-hand-index-thumb text-warning me-1"></i> I need a guide who knows <strong class="text-white">Sign Language</strong>
+                            </label>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold" id="btn-book-trek">
+                            <i class="bi bi-bookmark-plus me-2"></i>Book Now
+                        </button>
+                    </form>
+
+                    <script>
+                        const numPeopleInput = document.getElementById('numPeople');
+                        const btnBookTrek = document.getElementById('btn-book-trek');
+                        const availableSlots = parseInt("{{ trek.available_slots }}");
+                        const groupMembersContainer = document.getElementById('groupMembersContainer');
+                        const membersFieldsDiv = document.getElementById('membersFields');
+
+                        function updateButtonText() {
+                            const numPeople = parseInt(numPeopleInput.value) || 1;
+                            if (numPeople > availableSlots) {
+                                btnBookTrek.className = "btn btn-warning text-dark w-100 py-2 fw-semibold";
+                                btnBookTrek.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Join Waitlist';
+                            } else {
+                                btnBookTrek.className = "btn btn-primary w-100 py-2 fw-semibold";
+                                btnBookTrek.innerHTML = '<i class="bi bi-bookmark-plus me-2"></i>Book Now';
+                            }
+                        }
+
+                        function updateGroupFields() {
+                            const num = parseInt(numPeopleInput.value) || 1;
+                            membersFieldsDiv.innerHTML = '';
+                            if (num > 1) {
+                                groupMembersContainer.style.display = 'block';
+                                for (let i = 2; i <= num; i++) {
+                                    const memberCard = document.createElement('div');
+                                    memberCard.className = 'p-3 mb-2 rounded bg-dark border border-secondary';
+                                    memberCard.style.fontSize = '0.82rem';
+                                    memberCard.innerHTML = `
+                                        <div class="fw-bold text-primary mb-2">Member #${i} Details</div>
+                                        <div class="mb-2">
+                                            <label class="form-label text-white-50 mb-0 small">Full Name *</label>
+                                            <input type="text" name="member_name_${i}" class="form-control form-control-sm bg-dark border-secondary text-white" required>
+                                        </div>
+                                        <div class="row g-2 mb-2">
+                                            <div class="col-6">
+                                                <label class="form-label text-white-50 mb-0 small">Age *</label>
+                                                <input type="number" name="member_age_${i}" class="form-control form-control-sm bg-dark border-secondary text-white" required min="1" max="120">
+                                            </div>
+                                            <div class="col-6">
+                                                <label class="form-label text-white-50 mb-0 small">Gender *</label>
+                                                <select name="member_gender_${i}" class="form-select form-select-sm bg-dark border-secondary text-white" required>
+                                                    <option value="Male">Male</option>
+                                                    <option value="Female">Female</option>
+                                                    <option value="Other">Other</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="row g-2 mb-2">
+                                            <div class="col-6">
+                                                <label class="form-label text-white-50 mb-0 small">Emergency Contact Name *</label>
+                                                <input type="text" name="member_emergency_name_${i}" class="form-control form-control-sm bg-dark border-secondary text-white" required>
+                                            </div>
+                                            <div class="col-6">
+                                                <label class="form-label text-white-50 mb-0 small">Emergency Contact Number *</label>
+                                                <input type="text" name="member_emergency_phone_${i}" class="form-control form-control-sm bg-dark border-secondary text-white" required>
+                                            </div>
+                                        </div>
+                                        <div class="mb-0">
+                                            <label class="form-label text-white-50 mb-0 small">Medical / Allergies</label>
+                                            <textarea name="member_medical_${i}" class="form-control form-control-sm bg-dark border-secondary text-white" rows="2" placeholder="Asthma, allergies, etc. (leave blank if none)"></textarea>
+                                        </div>
+                                        <div class="mt-2">
+                                            <label class="form-label text-white-50 mb-0 small"><i class="bi bi-universal-access text-info me-1"></i>Disability / Accessibility Needs</label>
+                                            <textarea name="member_disabilities_${i}" class="form-control form-control-sm bg-dark border-secondary text-white" rows="2" placeholder="e.g. Partially sighted, uses wheelchair, hearing impaired... (leave blank if none)"></textarea>
+                                        </div>
+                                    `;
+                                    membersFieldsDiv.appendChild(memberCard);
+                                }
+                            } else {
+                                groupMembersContainer.style.display = 'none';
+                            }
+                        }
+
+                        numPeopleInput.addEventListener('input', () => {
+                            updateButtonText();
+                            updateGroupFields();
+                        });
+                        
+                        updateButtonText();
+                        updateGroupFields();
+                    </script>
+                    {% endif %}
+
+                    {% if completed_booking %}
+                    <div class="mt-4 pt-3 border-top border-secondary">
+                        <h6 class="text-white fw-semibold mb-3"><i class="bi bi-star-fill text-warning me-2"></i>
+                            {% if my_trek_rating %}Edit Your Trek Rating{% else %}Rate This Trek{% endif %}
+                        </h6>
+                        <form method="POST" action="{{ url_for('user.rate_trek', trek_id=trek.id) }}" id="ratingTrekForm">
+                            <div class="d-flex gap-2 mb-2 star-rating-input" id="starRow">
+                                {% for i in range(1, 6) %}
+                                <label class="star-label" for="star{{ i }}" title="{{ i }} star{{ 's' if i > 1 }}">
+                                    <input type="radio" name="stars" id="star{{ i }}" value="{{ i }}" style="display:none;"
+                                        {{ 'checked' if my_trek_rating and my_trek_rating.stars == i }}>
+                                    <i class="bi bi-star{% if my_trek_rating and i <= my_trek_rating.stars %}-fill{% endif %} text-warning fs-4" style="cursor:pointer;" id="starIcon{{ i }}"></i>
+                                </label>
+                                {% endfor %}
+                            </div>
+                            <textarea name="review" class="form-control form-control-sm bg-dark border-secondary text-white mb-2" rows="2"
+                                placeholder="Share your experience (optional)">{{ my_trek_rating.review if my_trek_rating }}</textarea>
+                            <button type="submit" class="btn btn-sm btn-warning text-dark fw-semibold w-100">
+                                <i class="bi bi-check-circle me-1"></i>{{ 'Update' if my_trek_rating else 'Submit' }} Trek Rating
+                            </button>
+                        </form>
+                        {% if trek.assigned_staff %}
+                        <div class="mt-3">
+                            <h6 class="text-white fw-semibold mb-2"><i class="bi bi-person-badge text-primary me-2"></i>
+                                {% if my_guide_rating %}Edit Your Guide Rating{% else %}Rate Your Guide: {{ trek.assigned_staff.name }}{% endif %}
+                            </h6>
+                            <form method="POST" action="{{ url_for('user.rate_guide', staff_id=trek.assigned_staff.id) }}" id="ratingGuideForm">
+                                <div class="d-flex gap-2 mb-2" id="guideStarRow">
+                                    {% for i in range(1, 6) %}
+                                    <label class="star-label" for="gstar{{ i }}" title="{{ i }} star{{ 's' if i > 1 }}">
+                                        <input type="radio" name="stars" id="gstar{{ i }}" value="{{ i }}" style="display:none;"
+                                            {{ 'checked' if my_guide_rating and my_guide_rating.stars == i }}>
+                                        <i class="bi bi-star{% if my_guide_rating and i <= my_guide_rating.stars %}-fill{% endif %} text-warning fs-4" style="cursor:pointer;" id="gstarIcon{{ i }}"></i>
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                                <textarea name="review" class="form-control form-control-sm bg-dark border-secondary text-white mb-2" rows="2"
+                                    placeholder="How was your guide? (optional)">{{ my_guide_rating.review if my_guide_rating }}</textarea>
+                                <button type="submit" class="btn btn-sm btn-outline-primary fw-semibold w-100">
+                                    <i class="bi bi-check-circle me-1"></i>{{ 'Update' if my_guide_rating else 'Submit' }} Guide Rating
+                                </button>
+                            </form>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {% if trek_reviews %}
+        <div class="glass-card p-4 mt-4">
+            <h5 class="fw-bold text-white mb-4"><i class="bi bi-chat-quote me-2 text-warning"></i>Trekker Reviews</h5>
+            <div class="row g-3">
+                {% for r in trek_reviews %}
+                <div class="col-md-6">
+                    <div class="bg-dark rounded p-3" style="border: 1px solid rgba(255,255,255,0.08);">
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="avatar-circle me-2" style="width:32px;height:32px;font-size:0.8rem;">{{ r.user.name[0].upper() if r.user else '?' }}</div>
+                            <div>
+                                <div class="text-white small fw-semibold">{{ r.user.name if r.user else 'Anonymous' }}</div>
+                                <div class="text-muted" style="font-size:0.7rem;">{{ r.created_at.strftime('%d %b %Y') }}</div>
+                            </div>
+                            <div class="ms-auto">
+                                {% for i in range(1,6) %}
+                                <i class="bi bi-star{% if i <= r.stars %}-fill{% endif %} text-warning" style="font-size:0.75rem;"></i>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% if r.review %}
+                        <p class="text-white-50 small mb-0" style="font-style:italic;">"{{ r.review }}"</p>
+                        {% else %}
+                        <p class="text-muted small mb-0">No written review.</p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.star-label i { transition: transform 0.1s, color 0.1s; }
+.star-label:hover i, .star-label:hover ~ .star-label i { color: #ffc107 !important; }
+.star-label i:hover { transform: scale(1.25); }
+</style>
+<script>
+document.querySelectorAll('.star-label').forEach(function(label) {
+    label.addEventListener('mouseenter', function() {
+        const form = this.closest('form');
+        const val = parseInt(this.querySelector('input').value);
+        form.querySelectorAll('.star-label i').forEach(function(icon, idx) {
+            icon.className = (idx < val ? 'bi bi-star-fill' : 'bi bi-star') + ' text-warning fs-4';
+            icon.style.cursor = 'pointer';
+        });
+    });
+    label.addEventListener('click', function() {
+        this.querySelector('input').checked = true;
+    });
+});
+</script>
+{% endblock %}
